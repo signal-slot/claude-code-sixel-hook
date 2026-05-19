@@ -1,27 +1,30 @@
 # claude-code-sixel-hook
 
-[Claude Code](https://docs.claude.com/en/docs/claude-code/overview) の
-[PostToolUse フック](https://docs.claude.com/en/docs/claude-code/hooks)で、
-ツール応答に含まれる画像を [libsixel](https://github.com/saitoha/libsixel)
-経由でターミナルに自動表示する仕組み。[MCP](https://modelcontextprotocol.io)
-サーバが返した画像も、`Read` ツールで読んだ画像ファイルも、専用の MCP を
-書くことなく見えるようになります。
+English | [日本語](README-ja.md)
 
-画像が来ると [tmux](https://github.com/tmux/tmux/wiki) の右側に一時ペインを
-開いて [sixel](https://en.wikipedia.org/wiki/Sixel) で描画します。次の画像が
-来ると古いペインを閉じて新しいペインに差し替え。任意のキーで閉じます。
+A [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)
+[PostToolUse hook](https://docs.claude.com/en/docs/claude-code/hooks) that
+auto-renders images from tool responses in your terminal via
+[libsixel](https://github.com/saitoha/libsixel). Images returned by
+[MCP](https://modelcontextprotocol.io) servers and image files opened with
+the `Read` tool both show up without needing a dedicated MCP server.
 
-## 前提
+When an image arrives, a temporary [tmux](https://github.com/tmux/tmux/wiki)
+pane opens on the right and draws it as
+[sixel](https://en.wikipedia.org/wiki/Sixel). The next image kills the
+previous pane and replaces it. Dismiss with any key.
+
+## Requirements
 
 - `img2sixel` ([libsixel](https://github.com/saitoha/libsixel))
-- [tmux](https://github.com/tmux/tmux/wiki) 3.4 以上（ネイティブ sixel 対応）
-- sixel 対応の外側ターミナル
-  - 動作確認: [Konsole](https://konsole.kde.org/)
-  - 他にも [mlterm](https://mlterm.sourceforge.net/),
+- [tmux](https://github.com/tmux/tmux/wiki) 3.4+ (native sixel support)
+- A sixel-capable outer terminal
+  - Verified: [Konsole](https://konsole.kde.org/)
+  - Also: [mlterm](https://mlterm.sourceforge.net/),
     [WezTerm](https://wezfurlong.org/wezterm/),
     [foot](https://codeberg.org/dnkl/foot),
-    [xterm](https://invisible-island.net/xterm/) (sixel ビルド) など
-- Python 3.10 以上
+    [xterm](https://invisible-island.net/xterm/) (sixel build), etc.
+- Python 3.10+
 
 ```sh
 # Gentoo
@@ -36,19 +39,20 @@ sudo dnf install libsixel
 brew install libsixel
 ```
 
-## インストール
+## Install
 
-1. このリポジトリを任意のパスにクローン。
-2. `sixel_hook.py` を実行可能にする（既に +x ですが念のため）。
+1. Clone this repository to a path of your choice.
+2. Make sure `sixel_hook.py` is executable (it ships with +x, but just in
+   case):
 
    ```sh
    chmod +x sixel_hook.py
    ```
 
-3. Claude Code の
-   [`~/.claude/settings.json`](https://docs.claude.com/en/docs/claude-code/settings)
-   に [PostToolUse フック](https://docs.claude.com/en/docs/claude-code/hooks)を
-   追加。`command` のパスは自分のクローン先に合わせて書き換えてください。
+3. Add a [PostToolUse hook](https://docs.claude.com/en/docs/claude-code/hooks)
+   in Claude Code's
+   [`~/.claude/settings.json`](https://docs.claude.com/en/docs/claude-code/settings).
+   Replace the `command` path with where you cloned the repo.
 
    ```json
    {
@@ -68,67 +72,71 @@ brew install libsixel
    }
    ```
 
-   matcher の意味:
-   - `mcp__.*` — すべての MCP ツール呼び出し（画像返す可能性のあるものを広くカバー）
-   - `Read` — Claude Code の Read ツールで画像ファイルを読んだとき
+   Matcher meaning:
+   - `mcp__.*` — every MCP tool call (broad coverage of anything that may
+     return images)
+   - `Read` — Claude Code's Read tool reading an image file
 
-4. tmux で sixel 機能を有効化。`~/.tmux.conf` に追記:
+4. Enable sixel passthrough in tmux. Add to `~/.tmux.conf`:
 
    ```tmux
    set -as terminal-features ",*:sixel"
    ```
 
-   既存の tmux セッションで即時反映したい場合:
+   To apply it to a running tmux session immediately:
 
    ```sh
    tmux source-file ~/.tmux.conf
    ```
 
-5. Claude Code を再起動して settings.json のフック登録を反映。
+5. Restart Claude Code so the new hook registration takes effect.
 
-## 動作確認
+## Try it
 
-Claude Code 上で画像ファイルを Read するか、画像を返す MCP ツールを呼ぶと、
-tmux の右側に画像ペインが開きます。
+In Claude Code, either Read an image file or call an MCP tool that returns
+an image — a preview pane will open on the right side of tmux.
 
-## 対応している画像形状
+## Supported image shapes
 
-`tool_response` JSON を再帰的に走査して、以下の3形状から base64 を抽出します:
+The hook walks `tool_response` JSON recursively and extracts base64 from
+the three shapes below:
 
-| 形状 | 出どころ |
+| Shape | Origin |
 |---|---|
-| `{"type":"image","data":"<b64>","mimeType":"<mime>"}` | [MCP の `ImageContent`](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#image-content) 標準形 |
-| `{"type":"image","file":{"base64":"<b64>","type":"<mime>"}}` | Claude Code の `Read` ツール |
-| `{"type":"image","source":{"type":"base64","media_type":"<mime>","data":"<b64>"}}` | [Anthropic API のイメージブロック](https://docs.claude.com/en/docs/build-with-claude/vision)形 |
+| `{"type":"image","data":"<b64>","mimeType":"<mime>"}` | [MCP `ImageContent`](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#image-content) standard |
+| `{"type":"image","file":{"base64":"<b64>","type":"<mime>"}}` | Claude Code's `Read` tool |
+| `{"type":"image","source":{"type":"base64","media_type":"<mime>","data":"<b64>"}}` | [Anthropic API image block](https://docs.claude.com/en/docs/build-with-claude/vision) |
 
-## 仕組み
+## How it works
 
 ```
-MCP/Read ─→ Claude Code が応答受信
-              ├─→ 画像をモデルへ (Claude が見る)
+MCP/Read ─→ Claude Code receives the response
+              ├─→ image is handed to the model (Claude sees it)
               └─→ PostToolUse hook (sixel_hook.py)
                      ├─ stdin: tool_response JSON
-                     ├─ find_images で base64 抽出
-                     ├─ img2sixel で sixel 変換
-                     └─ tmux split-window で右ペイン描画
+                     ├─ find_images extracts base64
+                     ├─ img2sixel converts to sixel
+                     └─ tmux split-window draws it in the right pane
 ```
 
-同じバイト列が二経路に分岐するだけなので、Claude が見ている画像と
-ユーザーが sixel で見ている画像は同一です（img2sixel の減色ロスだけ違う）。
+The same bytes branch into two paths, so the image Claude sees and the one
+you see as sixel are identical — the only difference is color quantization
+loss from `img2sixel`.
 
-## トラブルシュート
+## Troubleshooting
 
-- **ペインは開くが画像にならない（テキスト化け）**:
-  外側ターミナルが sixel 非対応か、`tmux set -as terminal-features ",*:sixel"`
-  が効いていない。`tmux show -gs terminal-features` で確認。
-- **画像が小さい/大きい**:
-  `sixel_hook.py` の `MAX_WIDTH` を変更（既定 800px）。
+- **Pane opens but the image renders as garbage text**:
+  Either the outer terminal doesn't support sixel, or
+  `tmux set -as terminal-features ",*:sixel"` is not in effect. Check with
+  `tmux show -gs terminal-features`.
+- **Image is too small or too large**:
+  Adjust `MAX_WIDTH` in `sixel_hook.py` (default 800 px).
 
-## 既知の制限
+## Known limitations
 
-- tmux 内専用設計。tmux 外では `/dev/tty` に直書きしますが、Claude Code の
-  TUI 再描画で被るのでまともに見えません。
-- 同一フック呼び出しで複数画像が来た場合、最後の1枚だけが残ります
-  （順次 kill+create で上書きするため）。
-- tmux popup には sixel を流せませんでした（tmux 3.6 で確認）。なので
-  `split-window` 方式を採用しています。
+- Designed for tmux. Outside tmux it writes raw sixel to `/dev/tty`, but
+  Claude Code's TUI usually overdraws it so it's barely visible.
+- If a single hook invocation receives multiple images, only the last one
+  survives (the pane is killed and recreated for each image).
+- `tmux display-popup` cannot render sixel (verified on tmux 3.6), so the
+  hook uses `split-window` instead.
