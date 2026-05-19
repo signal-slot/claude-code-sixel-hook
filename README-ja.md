@@ -13,6 +13,8 @@
 開いて [sixel](https://en.wikipedia.org/wiki/Sixel) で描画します。次の画像が
 来ると古いペインを閉じて新しいペインに差し替え。任意のキーで閉じます。
 
+![スクリーンショット: 左に Claude Code、右ペインに sixel で画像プレビュー](screenshot.png)
+
 ## 前提
 
 - `img2sixel` ([libsixel](https://github.com/saitoha/libsixel))

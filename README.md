@@ -14,6 +14,8 @@ pane opens on the right and draws it as
 [sixel](https://en.wikipedia.org/wiki/Sixel). The next image kills the
 previous pane and replaces it. Dismiss with any key.
 
+![Screenshot: Claude Code on the left, sixel image preview pane on the right](screenshot.png)
+
 ## Requirements
 
 - `img2sixel` ([libsixel](https://github.com/saitoha/libsixel))
