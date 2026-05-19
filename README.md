@@ -1,4 +1,4 @@
-# mcp-sixel-preview
+# claude-code-sixel-hook
 
 Claude Code の PostToolUse フックで、ツール応答に含まれる画像を libsixel
 経由でターミナルに自動表示する仕組み。MCP サーバが返した画像も、`Read`
@@ -52,7 +52,7 @@ brew install libsixel
            "hooks": [
              {
                "type": "command",
-               "command": "/absolute/path/to/mcp-sixel-preview/sixel_hook.py"
+               "command": "/absolute/path/to/claude-code-sixel-hook/sixel_hook.py"
              }
            ]
          }
