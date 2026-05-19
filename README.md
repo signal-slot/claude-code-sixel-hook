@@ -1,21 +1,26 @@
 # claude-code-sixel-hook
 
-Claude Code の PostToolUse フックで、ツール応答に含まれる画像を libsixel
-経由でターミナルに自動表示する仕組み。MCP サーバが返した画像も、`Read`
-ツールで読んだ画像ファイルも、専用の MCP を書くことなく見えるように
-なります。
+[Claude Code](https://docs.claude.com/en/docs/claude-code/overview) の
+[PostToolUse フック](https://docs.claude.com/en/docs/claude-code/hooks)で、
+ツール応答に含まれる画像を [libsixel](https://github.com/saitoha/libsixel)
+経由でターミナルに自動表示する仕組み。[MCP](https://modelcontextprotocol.io)
+サーバが返した画像も、`Read` ツールで読んだ画像ファイルも、専用の MCP を
+書くことなく見えるようになります。
 
-画像が来ると tmux の右側に一時ペインを開いて sixel で描画します。次の
-画像が来ると古いペインを閉じて新しいペインに差し替え。任意のキーで
-閉じます。
+画像が来ると [tmux](https://github.com/tmux/tmux/wiki) の右側に一時ペインを
+開いて [sixel](https://en.wikipedia.org/wiki/Sixel) で描画します。次の画像が
+来ると古いペインを閉じて新しいペインに差し替え。任意のキーで閉じます。
 
 ## 前提
 
-- `img2sixel` (libsixel)
-- tmux 3.4 以上（ネイティブ sixel 対応）
+- `img2sixel` ([libsixel](https://github.com/saitoha/libsixel))
+- [tmux](https://github.com/tmux/tmux/wiki) 3.4 以上（ネイティブ sixel 対応）
 - sixel 対応の外側ターミナル
-  - 動作確認: Konsole
-  - 他にも mlterm, WezTerm, foot, xterm (sixel ビルド) など
+  - 動作確認: [Konsole](https://konsole.kde.org/)
+  - 他にも [mlterm](https://mlterm.sourceforge.net/),
+    [WezTerm](https://wezfurlong.org/wezterm/),
+    [foot](https://codeberg.org/dnkl/foot),
+    [xterm](https://invisible-island.net/xterm/) (sixel ビルド) など
 - Python 3.10 以上
 
 ```sh
@@ -40,8 +45,10 @@ brew install libsixel
    chmod +x sixel_hook.py
    ```
 
-3. Claude Code の `~/.claude/settings.json` に PostToolUse フックを追加。
-   `command` のパスは自分のクローン先に合わせて書き換えてください。
+3. Claude Code の
+   [`~/.claude/settings.json`](https://docs.claude.com/en/docs/claude-code/settings)
+   に [PostToolUse フック](https://docs.claude.com/en/docs/claude-code/hooks)を
+   追加。`command` のパスは自分のクローン先に合わせて書き換えてください。
 
    ```json
    {
@@ -90,9 +97,9 @@ tmux の右側に画像ペインが開きます。
 
 | 形状 | 出どころ |
 |---|---|
-| `{"type":"image","data":"<b64>","mimeType":"<mime>"}` | MCP の `ImageContent` 標準形 |
+| `{"type":"image","data":"<b64>","mimeType":"<mime>"}` | [MCP の `ImageContent`](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#image-content) 標準形 |
 | `{"type":"image","file":{"base64":"<b64>","type":"<mime>"}}` | Claude Code の `Read` ツール |
-| `{"type":"image","source":{"type":"base64","media_type":"<mime>","data":"<b64>"}}` | Anthropic API のイメージブロック形 |
+| `{"type":"image","source":{"type":"base64","media_type":"<mime>","data":"<b64>"}}` | [Anthropic API のイメージブロック](https://docs.claude.com/en/docs/build-with-claude/vision)形 |
 
 ## 仕組み
 
